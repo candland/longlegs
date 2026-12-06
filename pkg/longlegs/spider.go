@@ -93,19 +93,23 @@ func NewSpider(userAgent string, urlStr string, delayMin time.Duration, delayRan
 		cookieJar:      jar,
 		requestTimeout: 30 * time.Second,
 	}
-	spider.setUrl(urlStr)
+	if err := spider.setUrl(urlStr); err != nil {
+		return nil, err
+	}
 
 	spider.robotsData = spider.getRobots()
 	spider.crawlerGroup = spider.robotsData.FindGroup(spider.userAgent)
 
 	if !spider.CanCrawl(spider.url) {
-		log.Fatal().Msg("Site blocked by robots.txt")
+		return nil, errors.New("site blocked by robots.txt")
 	}
 
 	_, err = spider.HeadNoRedirects(spider.url)
 	if err != nil {
 		if err, success := errors.Unwrap(err).(*ErrRedirect); success {
-			spider.setUrl(err.Location)
+			if err := spider.setUrl(err.Location); err != nil {
+				return nil, err
+			}
 		} else {
 			return nil, err
 		}
@@ -127,11 +131,12 @@ func NewSpider(userAgent string, urlStr string, delayMin time.Duration, delayRan
 	return spider, nil
 }
 
-func (spider *Spider) setUrl(urlStr string) {
+func (spider *Spider) setUrl(urlStr string) error {
 	url, err := url.Parse(urlStr)
 	if err != nil {
-		log.Fatal().Err(err).Msgf("Invalid Redirected URL: %s", urlStr)
+		return err
 	}
 	spider.url = *CanonicalizeUrl(*url, nil)
 	spider.hostname = strings.ToLower(url.Hostname())
+	return nil
 }

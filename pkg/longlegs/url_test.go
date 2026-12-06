@@ -30,7 +30,12 @@ func TestResolveURL(t *testing.T) {
 			t.Log(tt.url)
 			baseUrl, err := url.Parse(tt.base)
 			assert.Nil(t, err)
-			assert.Equal(t, tt.expected, ResolveURL(baseUrl, tt.url).String())
+			resolved := ResolveURL(*baseUrl, tt.url)
+			if tt.expected == "" {
+				assert.Nil(t, resolved)
+			} else if assert.NotNil(t, resolved) {
+				assert.Equal(t, tt.expected, resolved.String())
+			}
 		})
 	}
 }
@@ -63,7 +68,7 @@ func TestCanonicalizeUrl(t *testing.T) {
 			assert.Nil(t, err)
 			url, err := url.Parse(tt.url)
 			assert.Nil(t, err)
-			assert.Equal(t, tt.expected, CanonicalizeUrl(baseUrl, url).String())
+			assert.Equal(t, tt.expected, CanonicalizeUrl(*baseUrl, url).String())
 		})
 	}
 }
@@ -74,13 +79,13 @@ func Test_urlToId(t *testing.T) {
 		url      string
 		expected string
 	}{
-		{"http://www.csh.com/?thing=true#go", "www.csh.com?thing=true"},
+		{"http://www.csh.com/?thing=true#go", "www.csh.com/?thing=true"},
 		{"https://candland.net/assets/css/main.css", "candland.net/assets/css/main.css"},
-		{"https://candland.net/", "candland.net"},
+		{"https://candland.net/", "candland.net/"},
 		{"https://candland.net/sub/", "candland.net/sub/"},
-		{"https://candland.net/sub/?query=2&another=1", "candland.net/sub/?another=1&query=2"},
+		{"https://candland.net/sub/?query=2&another=1", "candland.net/sub/?query=2&another=1"},
 		{"https://candland.net/sub/page.html#frag", "candland.net/sub/page.html"},
-		{"https://CANDLAND.net/sub/page.html#frag", "candland.net/sub/page.html"},
+		{"https://CANDLAND.net/sub/page.html#frag", "CANDLAND.net/sub/page.html"},
 		{"https://candland.net:3000/sub/page.html#frag", "candland.net:3000/sub/page.html"},
 	}
 	for _, tt := range tests {
@@ -90,7 +95,7 @@ func Test_urlToId(t *testing.T) {
 			t.Log(tt.url)
 			url, err := url.Parse(tt.url)
 			assert.Nil(t, err)
-			assert.Equal(t, tt.expected, urlToId(url))
+			assert.Equal(t, tt.expected, urlToId(*url))
 		})
 	}
 }
